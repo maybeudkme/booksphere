@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookSphere — AI Reading & Quotes Companion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 12% 15%, #f5f0e8 0%, #f3f1f8 45%, #ebeef5 100%);
+            color: #1e1b2e;
+            min-height: 100vh;
+        }
+
+        .font-serif-editorial {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+
+        /* Editorial & Glassmorphism Cards inspired by Quote UI Designs */
+        .editorial-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 30px -10px rgba(30, 27, 46, 0.07);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .editorial-card:hover {
+            box-shadow: 0 16px 36px -12px rgba(79, 70, 229, 0.12);
+        }
+
+        /* Aurora Glassmorphism Quote Hero Card */
+        .quote-hero-aurora {
+            background: linear-gradient(135deg, #2b1e4a 0%, #4c2a85 45%, #9d4edd 85%, #ff8fa3 100%);
+            border-radius: 1.75rem;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 40px -15px rgba(76, 42, 133, 0.35);
+        }
+
+        .quote-hero-glass-inner {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 1.35rem;
+        }
+
+        /* Warm Botanical Parchment Card */
+        .parchment-card {
+            background: linear-gradient(145deg, #fdfbf7 0%, #f6efe4 100%);
+            border: 1px solid #eadfce;
+            border-radius: 1.5rem;
+        }
+
+        /* Dark Obsidian Glass Quote Card */
+        .obsidian-glass-card {
+            background: radial-gradient(circle at top right, #2e294e, #161424 70%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 1.5rem;
+            color: #f8fafc;
+        }
+
+        .tab-pill-active {
+            background: #1e1b2e;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(30, 27, 46, 0.18);
+        }
+
+        .tab-pill-inactive {
+            color: #5b5575;
+        }
+
+        .tab-pill-inactive:hover {
+            background: rgba(30, 27, 46, 0.06);
+            color: #1e1b2e;
+        }
+    </style>
+</head>
+<body class="pb-12">
+
+    <!-- Top Editorial Glass Header -->
+    <header class="sticky top-0 z-40 bg-white/75 backdrop-blur-xl border-b border-white/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3 flex items-center justify-between gap-3">
+            <!-- Brand Identity -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 via-purple-600 to-rose-500 flex items-center justify-center text-white shadow-md">
+                    <i class="fa-solid fa-quote-left text-base"></i>
+                </div>
+                <div>
+                    <h1 class="font-serif-editorial text-xl font-bold tracking-tight text-slate-900 leading-none">
+                        BookSphere
+                    </h1>
+                    <p class="text-[11px] font-medium text-slate-500 mt-0.5">AI Reading & Quotes Companion</p>
+                </div>
+            </div>
+
+            <!-- Navigation Pills -->
+            <nav class="hidden md:flex items-center space-x-1.5 bg-slate-200/60 p-1.5 rounded-2xl">
+                <button onclick="switchTab('library')" id="nav-library" class="tab-pill-active px-4 py-1.5 rounded-xl text-xs font-semibold transition-all">
+                    <i class="fa-solid fa-book-open mr-1.5"></i> Library & Progress
+                </button>
+                <button onclick="switchTab('notes')" id="nav-notes" class="tab-pill-inactive px-4 py-1.5 rounded-xl text-xs font-semibold transition-all">
+                    <i class="fa-solid fa-quote-right mr-1.5"></i> Quotes & Highlights
+                </button>
+                <button onclick="switchTab('insights')" id="nav-insights" class="tab-pill-inactive px-4 py-1.5 rounded-xl text-xs font-semibold transition-all">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> AI Companion
+                </button>
+                <button onclick="switchTab('reports')" id="nav-reports" class="tab-pill-inactive px-4 py-1.5 rounded-xl text-xs font-semibold transition-all">
+                    <i class="fa-solid fa-chart-pie mr-1.5"></i> Reports & Storage
+                </button>
+            </nav>
+
+            <!-- Persistent Storage & File Actions -->
+            <div class="flex items-center gap-2">
+                <span id="syncBadge" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-full bg-emerald-50/90 text-emerald-700 border border-emerald-200/80">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Synced
+                </span>
+                <label for="importJsonInput" class="cursor-pointer text-xs font-semibold px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-700 transition-all flex items-center gap-1.5 shadow-sm" title="Upload JSON, CSV, or TXT">
+                    <i class="fa-solid fa-cloud-arrow-up text-purple-600"></i>
+                    <span class="hidden sm:inline">Upload</span>
+                </label>
+                <input type="file" id="importJsonInput" accept=".json,.csv,.txt" class="hidden" onchange="importFile(event)">
+
+                <button onclick="exportJSON()" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white transition-all flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-download"></i>
+                    <span class="hidden sm:inline">Export JSON</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Bar -->
+        <div class="md:hidden flex justify-around border-t border-slate-200/60 bg-white/80 p-1.5 gap-1">
+            <button onclick="switchTab('library')" id="mob-library" class="tab-pill-active flex-1 py-1.5 rounded-xl text-xs font-semibold text-center">Library</button>
+            <button onclick="switchTab('notes')" id="mob-notes" class="tab-pill-inactive flex-1 py-1.5 rounded-xl text-xs font-semibold text-center">Quotes</button>
+            <button onclick="switchTab('insights')" id="mob-insights" class="tab-pill-inactive flex-1 py-1.5 rounded-xl text-xs font-semibold text-center">AI Companion</button>
+            <button onclick="switchTab('reports')" id="mob-reports" class="tab-pill-inactive flex-1 py-1.5 rounded-xl text-xs font-semibold text-center">Reports</button>
+        </div>
+    </header>
+
+    <!-- Main Content Workspace -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+
+        <!-- Daily Quote Spotlight Banner (Inspired by Editorial Quote UI Cards) -->
+        <section class="quote-hero-aurora p-5 sm:p-7 text-white">
+            <!-- Decorative Ambient Orbs -->
+            <div class="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-amber-300/25 blur-2xl pointer-events-none"></div>
+            <div class="absolute -bottom-16 left-1/3 w-56 h-56 rounded-full bg-indigo-400/25 blur-2xl pointer-events-none"></div>
+
+            <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+                <div class="lg:col-span-8 quote-hero-glass-inner p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold uppercase tracking-widest text-amber-200 flex items-center gap-1.5">
+                            <i class="fa-solid fa-sparkles"></i> Daily Literary Spotlight
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="openCustomQuoteModal()" class="text-xs font-medium text-white/90 hover:text-white bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg transition-colors">
+                                <i class="fa-solid fa-pen-to-square mr-1"></i> Edit Quote
+                            </button>
+                            <button type="button" onclick="cycleSpotlightQuote()" class="text-xs font-medium text-white/90 hover:text-white bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg transition-colors">
+                                <i class="fa-solid fa-shuffle mr-1"></i> Next Quote
+                            </button>
+                        </div>
+                    </div>
+                    <blockquote id="spotlightQuoteText" class="font-serif-editorial italic text-lg sm:text-2xl text-white leading-relaxed my-2">
+                        “You do not rise to the level of your goals. You fall to the level of your systems.”
+                    </blockquote>
+                    <p id="spotlightQuoteSource" class="text-xs sm:text-sm font-medium text-purple-100/90 mt-2">
+                        — Atomic Habits • James Clear
+                    </p>
+                </div>
+
+                <!-- Compact Reading Vitals -->
+                <div class="lg:col-span-4 grid grid-cols-2 gap-3">
+                    <div class="quote-hero-glass-inner p-4">
+                        <p class="text-[11px] uppercase tracking-wider text-purple-200 font-semibold">Books Tracked</p>
+                        <p id="statTotalBooks" class="font-serif-editorial text-2xl sm:text-3xl font-bold text-white mt-1">0</p>
+                    </div>
+                    <div class="quote-hero-glass-inner p-4">
+                        <p class="text-[11px] uppercase tracking-wider text-purple-200 font-semibold">Pages Read</p>
+                        <p id="statPagesRead" class="font-serif-editorial text-2xl sm:text-3xl font-bold text-amber-200 mt-1">0</p>
+                    </div>
+                    <div class="quote-hero-glass-inner p-4">
+                        <p class="text-[11px] uppercase tracking-wider text-purple-200 font-semibold">Saved Quotes</p>
+                        <p id="statTotalNotes" class="font-serif-editorial text-2xl sm:text-3xl font-bold text-rose-200 mt-1">0</p>
+                    </div>
+                    <div class="quote-hero-glass-inner p-4">
+                        <p class="text-[11px] uppercase tracking-wider text-purple-200 font-semibold">Est. Time Left</p>
+                        <p id="statEstHours" class="font-serif-editorial text-2xl sm:text-3xl font-bold text-emerald-200 mt-1">0h</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 1: LIBRARY & PROGRESS TRACKER -->
+        <section id="view-library" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                <!-- Book Input Form (Warm Parchment Editorial Style) -->
+                <div class="parchment-card p-6 h-fit shadow-sm">
+                    <div class="flex items-center gap-2.5 mb-4">
+                        <div class="w-9 h-9 rounded-xl bg-amber-900/10 text-amber-900 flex items-center justify-center">
+                            <i class="fa-solid fa-feather-pointed"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-serif-editorial text-lg font-bold text-slate-900">Add Book to Shelf</h2>
+                            <p class="text-[11px] text-slate-500">Catalog & track reading progress</p>
+                        </div>
+                    </div>
+
+                    <form id="addBookForm" onsubmit="handleAddBook(event)" class="space-y-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Book Title *</label>
+                            <input type="text" id="bookTitle" required placeholder="e.g., The Alchemist" class="w-full px-3.5 py-2 rounded-xl bg-white border border-amber-200/80 text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Author *</label>
+                            <input type="text" id="bookAuthor" required placeholder="e.g., Paulo Coelho" class="w-full px-3.5 py-2 rounded-xl bg-white border border-amber-200/80 text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+                                <select id="bookCategory" class="w-full px-3 py-2 rounded-xl bg-white border border-amber-200/80 text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+                                    <option value="Technology & AI">Technology & AI</option>
+                                    <option value="Self-Improvement">Self-Improvement</option>
+                                    <option value="Philosophy & Quotes">Philosophy & Quotes</option>
+                                    <option value="Science Fiction">Science Fiction</option>
+                                    <option value="Psychology">Psychology</option>
+                                    <option value="Business">Business</option>
+                                    <option value="Fiction">Fiction</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Total Pages *</label>
+                                <input type="number" id="bookTotalPages" min="1" required placeholder="320" class="w-full px-3.5 py-2 rounded-xl bg-white border border-amber-200/80 text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Pages Read</label>
+                                <input type="number" id="bookPagesRead" min="0" value="0" class="w-full px-3.5 py-2 rounded-xl bg-white border border-amber-200/80 text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Keywords / Tags</label>
+                                <input type="text" id="bookKeywords" placeholder="wisdom, mindset" class="w-full px-3.5 py-2 rounded-xl bg-white border border-amber-200/80 text-sm focus:ring-2 focus:ring-purple-500 outline-none">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-sm shadow-sm transition-all flex items-center justify-center gap-2 mt-2">
+                            <i class="fa-solid fa-plus"></i> Add to BookSphere
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Categorization, Filtration & Book Progress Cards -->
+                <div class="lg:col-span-2 space-y-4">
+                    <div class="editorial-card p-5 space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <h2 class="font-serif-editorial text-xl font-bold text-slate-900">Your Curated Bookshelf</h2>
+                            <span id="filteredCountLabel" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-600">Showing all books</span>
+                        </div>
+
+                        <!-- Multi-Criteria Filter & Search Bar -->
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                            <div class="sm:col-span-2 relative">
+                                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-3"></i>
+                                <input type="text" id="searchInput" onkeyup="renderBooks()" placeholder="Search title, author, or #tag..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white/90 text-sm outline-none focus:border-purple-500">
+                            </div>
+                            <select id="filterCategory" onchange="renderBooks()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white/90 text-xs font-semibold text-slate-700 outline-none">
+                                <option value="All">All Categories</option>
+                                <option value="Technology & AI">Technology & AI</option>
+                                <option value="Self-Improvement">Self-Improvement</option>
+                                <option value="Philosophy & Quotes">Philosophy & Quotes</option>
+                                <option value="Science Fiction">Science Fiction</option>
+                                <option value="Psychology">Psychology</option>
+                                <option value="Business">Business</option>
+                                <option value="Fiction">Fiction</option>
+                            </select>
+                            <select id="filterStatus" onchange="renderBooks()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white/90 text-xs font-semibold text-slate-700 outline-none">
+                                <option value="All">All Statuses</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Completed">Completed</option>
+                                <option value="Not Started">Not Started</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="booksContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: QUOTES, NOTES & HIGHLIGHTS (Editorial Quote Cards Gallery) -->
+        <section id="view-notes" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                <!-- Capture Quote / Highlight Form -->
+                <div class="editorial-card p-6 h-fit">
+                    <div class="flex items-center gap-2.5 mb-4">
+                        <div class="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center">
+                            <i class="fa-solid fa-quote-left"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-serif-editorial text-lg font-bold text-slate-900">Capture Quote & Note</h2>
+                            <p class="text-[11px] text-slate-500">Design your personal quote gallery</p>
+                        </div>
+                    </div>
+
+                    <form onsubmit="handleAddNote(event)" class="space-y-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Select Book *</label>
+                            <select id="noteBookSelect" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-purple-500">
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Card Theme / Type</label>
+                                <select id="noteType" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none">
+                                    <option value="Highlight">Highlight (Parchment)</option>
+                                    <option value="Key Takeaway">Key Takeaway (Obsidian)</option>
+                                    <option value="Personal Note">Personal Note (Aurora)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Page Number</label>
+                                <input type="number" id="notePage" min="1" placeholder="42" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Quote or Reflection *</label>
+                            <textarea id="noteContent" rows="4" required placeholder="Type an inspiring passage or takeaway..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-serif-editorial italic outline-none focus:border-purple-500"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 px-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold rounded-xl text-sm shadow-sm transition-all">
+                            <i class="fa-solid fa-bookmark mr-1.5"></i> Save Quote Card
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Editorial Quote Cards Masonry/Grid -->
+                <div class="lg:col-span-2 space-y-4">
+                    <div class="editorial-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <h2 class="font-serif-editorial text-xl font-bold text-slate-900">Your Quote & Highlight Gallery</h2>
+                        <div class="flex flex-wrap gap-2">
+                            <select id="filterNoteBook" onchange="renderNotes()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 outline-none bg-white">
+                                <option value="All">All Books</option>
+                            </select>
+                            <select id="filterNoteType" onchange="renderNotes()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 outline-none bg-white">
+                                <option value="All">All Card Themes</option>
+                                <option value="Highlight">Highlights</option>
+                                <option value="Key Takeaway">Key Takeaways</option>
+                                <option value="Personal Note">Personal Notes</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="notesContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: AI COMPANION, FEATURE EXTRACTION & RECOMMENDATIONS -->
+        <section id="view-insights" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                <!-- Feature Extraction & Smart Reading Plan -->
+                <div class="editorial-card p-6 space-y-5">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                            <i class="fa-solid fa-microchip"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-serif-editorial text-lg font-bold text-slate-900">Feature Extraction & Reading Plan</h2>
+                            <p class="text-xs text-slate-500">NLP keyword clustering & daily reading pace</p>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/70">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Extracted Core Themes & Keywords</h3>
+                        <div id="extractedKeywordsCloud" class="flex flex-wrap gap-2"></div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Personalized Daily Reading Plan</h3>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs text-slate-500">Pace:</span>
+                                <select id="readingSpeedSelect" onchange="runCompanionEngine()" class="text-xs font-semibold border border-slate-200 rounded-lg px-2 py-1 bg-white">
+                                    <option value="20">20 pages/day</option>
+                                    <option value="35" selected>35 pages/day</option>
+                                    <option value="50">50 pages/day</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="readingPlanContainer" class="space-y-2.5"></div>
+                    </div>
+                </div>
+
+                <!-- AI Recommendation Engine -->
+                <div class="editorial-card p-6 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            </div>
+                            <div>
+                                <h2 class="font-serif-editorial text-lg font-bold text-slate-900">Companion Recommendations</h2>
+                                <p class="text-xs text-slate-500">Curated matches from your reading DNA</p>
+                            </div>
+                        </div>
+                        <button onclick="runCompanionEngine()" class="text-xs font-semibold text-purple-700 hover:text-purple-900 bg-purple-50 px-3 py-1.5 rounded-xl">
+                            <i class="fa-solid fa-rotate mr-1"></i> Refresh
+                        </button>
+                    </div>
+
+                    <div id="recommendationsContainer" class="space-y-3"></div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- TAB 4: SUMMARISED OUTPUTS, REPORTS & PERSISTENT STORAGE -->
+        <section id="view-reports" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                <!-- Persistent Storage & Bulk Upload Center -->
+                <div class="editorial-card p-6 space-y-4 h-fit">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                            <i class="fa-solid fa-database"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-serif-editorial text-lg font-bold text-slate-900">Persistent Storage</h2>
+                            <p class="text-[11px] text-slate-500">Cloud DB + JSON / CSV / TXT Files</p>
+                        </div>
+                    </div>
+
+                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5 text-xs">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Active Engine:</span>
+                            <span id="storageModeLabel" class="font-bold text-emerald-700">Cloud DB + Auto-Save</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Session ID:</span>
+                            <span id="sessionUserId" class="font-mono text-slate-700 truncate max-w-[140px]">Initializing...</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5 pt-1">
+                        <label for="bulkFileUpload" class="w-full cursor-pointer flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border-2 border-dashed border-purple-200 hover:border-purple-400 bg-purple-50/40 text-purple-800 text-xs font-bold transition-all">
+                            <i class="fa-solid fa-file-arrow-up text-base"></i>
+                            <span>Upload JSON / CSV / TXT File</span>
+                        </label>
+                        <input type="file" id="bulkFileUpload" accept=".json,.csv,.txt" class="hidden" onchange="importFile(event)">
+                        <p class="text-[11px] text-slate-400 text-center">CSV/TXT format: Title, Author, Category, TotalPages, PagesRead</p>
+
+                        <div class="grid grid-cols-2 gap-2.5 pt-2">
+                            <button onclick="exportJSON()" class="px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-file-code"></i> Export JSON
+                            </button>
+                            <button onclick="exportSummaryTXT()" class="px-3 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-file-lines"></i> Report (.TXT)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summarised Outputs & Executive Reports -->
+                <div class="lg:col-span-2 editorial-card p-6 space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                                <i class="fa-solid fa-chart-simple"></i>
+                            </div>
+                            <div>
+                                <h2 class="font-serif-editorial text-xl font-bold text-slate-900">Summarised Outputs & Executive Report</h2>
+                                <p class="text-xs text-slate-500">Live analytics across categories, books & quotes</p>
+                            </div>
+                        </div>
+                        <button onclick="exportSummaryTXT()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors">
+                            <i class="fa-solid fa-download mr-1"></i> Download Summary
+                        </button>
+                    </div>
+
+                    <!-- Summary KPIs -->
+                    <div id="executiveSummaryMetrics" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+                    <!-- Category Progress Breakdown -->
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Categorization & Completion Breakdown</h3>
+                        <div id="categoryBreakdownContainer" class="space-y-3"></div>
+                    </div>
+
+                    <!-- Formatted Console/Text Report -->
+                    <div class="obsidian-glass-card p-5 font-mono text-xs leading-relaxed overflow-x-auto">
+                        <p class="text-amber-300 font-bold mb-1.5">// BOOKSPHERE AUTOMATED SUMMARY REPORT</p>
+                        <pre id="textualReportOutput" class="whitespace-pre-wrap font-mono text-slate-200"></pre>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Update Progress Modal -->
+    <div id="progressModal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+            <h3 id="modalBookTitle" class="font-serif-editorial text-xl font-bold text-slate-900 mb-1">Update Progress</h3>
+            <p id="modalBookSubtitle" class="text-xs text-slate-500 mb-4">Adjust pages read</p>
+            <form onsubmit="saveUpdatedProgress(event)" class="space-y-4">
+                <input type="hidden" id="modalBookId">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Current Page Reached</label>
+                    <input type="number" id="modalPagesInput" min="0" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeProgressModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800">Save Progress</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Spotlight Quote Modal -->
+    <div id="customQuoteModal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+            <h3 class="font-serif-editorial text-xl font-bold text-slate-900 mb-1">Customize Spotlight Quote</h3>
+            <p class="text-xs text-slate-500 mb-4">Set your favorite literary quote on the main banner</p>
+            <form onsubmit="saveCustomSpotlightQuote(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Quote Text *</label>
+                    <textarea id="customQuoteInput" rows="3" required placeholder="Enter an inspiring quote..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-serif-editorial italic"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Author / Book Source *</label>
+                    <input type="text" id="customQuoteAuthorInput" required placeholder="e.g., Marcus Aurelius • Meditations" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeCustomQuoteModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-purple-600 text-white hover:bg-purple-700">Apply Quote</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Floating Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMessage">Saved!</span>
+    </div>
+
+    <script>
+        // --- INITIAL EDITORIAL & LITERARY DATASET ---
+        const DEFAULT_BOOKS = [
+            {
+                id: 'b1',
+                title: 'Atomic Habits',
+                author: 'James Clear',
+                category: 'Self-Improvement',
+                totalPages: 320,
+                pagesRead: 210,
+                keywords: ['habits', 'productivity', 'behavior', 'systems']
+            },
+            {
+                id: 'b2',
+                title: 'The Design of Everyday Things',
+                author: 'Don Norman',
+                category: 'Philosophy & Quotes',
+                totalPages: 368,
+                pagesRead: 368,
+                keywords: ['design', 'psychology', 'usability', 'craft']
+            },
+            {
+                id: 'b3',
+                title: 'Artificial Intelligence: A Modern Approach',
+                author: 'Stuart Russell & Peter Norvig',
+                category: 'Technology & AI',
+                totalPages: 1152,
+                pagesRead: 420,
+                keywords: ['ai', 'machine learning', 'algorithms', 'python']
+            },
+            {
+                id: 'b4',
+                title: 'Dune',
+                author: 'Frank Herbert',
+                category: 'Science Fiction',
+                totalPages: 688,
+                pagesRead: 295,
+                keywords: ['sci-fi', 'space', 'ecology', 'leadership']
+            }
+        ];
+
+        const DEFAULT_NOTES = [
+            {
+                id: 'n1',
+                bookId: 'b1',
+                type: 'Highlight',
+                page: 27,
+                content: 'You do not rise to the level of your goals. You fall to the level of your systems.',
+                date: new Date().toLocaleDateString()
+            },
+            {
+                id: 'n2',
+                bookId: 'b2',
+                type: 'Key Takeaway',
+                page: 14,
+                content: 'Good design is actually a lot harder to notice than poor design, in part because good designs fit our needs so well that the design is invisible.',
+                date: new Date().toLocaleDateString()
+            },
+            {
+                id: 'n3',
+                bookId: 'b3',
+                type: 'Personal Note',
+                page: 115,
+                content: 'Rational agents act to achieve the best expected outcome given their percept sequence and built-in knowledge.',
+                date: new Date().toLocaleDateString()
+            }
+        ];
+
+        const INSPIRATIONAL_QUOTES = [
+            { text: 'You do not rise to the level of your goals. You fall to the level of your systems.', source: 'Atomic Habits • James Clear' },
+            { text: 'Good design is actually a lot harder to notice than poor design, in part because good designs fit our needs so well.', source: 'The Design of Everyday Things • Don Norman' },
+            { text: 'A reader lives a thousand lives before he dies. The man who never reads lives only one.', source: 'A Dance with Dragons • George R.R. Martin' },
+            { text: 'Simplicity is about subtracting the obvious and adding the meaningful.', source: 'The Laws of Simplicity • John Maeda' },
+            { text: 'We are what we repeatedly do. Excellence, then, is not an act, but a habit.', source: 'Will Durant • The Story of Philosophy' }
+        ];
+
+        const RECOMMENDATION_CATALOG = [
+            { title: 'Deep Work', author: 'Cal Newport', category: 'Self-Improvement', keywords: ['productivity', 'focus', 'habits', 'systems'], reason: 'Matches your interest in productivity & systems.' },
+            { title: 'Thinking, Fast and Slow', author: 'Daniel Kahneman', category: 'Psychology', keywords: ['behavior', 'psychology', 'decisions'], reason: 'Aligns with behavioral psychology & design themes.' },
+            { title: 'Hands-On Machine Learning', author: 'Aurélien Géron', category: 'Technology & AI', keywords: ['ai', 'machine learning', 'python'], reason: 'Matches your Python & AI engineering keywords.' },
+            { title: 'Meditations', author: 'Marcus Aurelius', category: 'Philosophy & Quotes', keywords: ['wisdom', 'mindset', 'stoicism', 'craft'], reason: 'Classic literary companion for reflective quotes.' },
+            { title: 'Project Hail Mary', author: 'Andy Weir', category: 'Science Fiction', keywords: ['sci-fi', 'space', 'science'], reason: 'Top match for Science Fiction readers.' }
+        ];
+
+        let books = [...DEFAULT_BOOKS];
+        let notes = [...DEFAULT_NOTES];
+        let customSpotlight = null;
+        let spotlightIndex = 0;
+        let cloudSyncFn = null;
+
+        // --- TAB NAVIGATION (IMMEDIATELY AVAILABLE GLOBALLY) ---
+        function switchTab(tabName) {
+            ['library', 'notes', 'insights', 'reports'].forEach(t => {
+                const viewEl = document.getElementById(`view-${t}`);
+                const navEl = document.getElementById(`nav-${t}`);
+                const mobEl = document.getElementById(`mob-${t}`);
+                if (viewEl) viewEl.classList.add('hidden');
+                if (navEl) navEl.className = 'tab-pill-inactive px-4 py-1.5 rounded-xl text-xs font-semibold transition-all';
+                if (mobEl) mobEl.className = 'tab-pill-inactive flex-1 py-1.5 rounded-xl text-xs font-semibold text-center';
+            });
+            const activeView = document.getElementById(`view-${tabName}`);
+            const activeNav = document.getElementById(`nav-${tabName}`);
+            const activeMob = document.getElementById(`mob-${tabName}`);
+            if (activeView) activeView.classList.remove('hidden');
+            if (activeNav) activeNav.className = 'tab-pill-active px-4 py-1.5 rounded-xl text-xs font-semibold transition-all';
+            if (activeMob) activeMob.className = 'tab-pill-active flex-1 py-1.5 rounded-xl text-xs font-semibold text-center';
+
+            if (tabName === 'insights') runCompanionEngine();
+            if (tabName === 'reports') renderSummarisedReports();
+            if (tabName === 'notes') {
+                populateNoteBookDropdown();
+                renderNotes();
+            }
+        }
+
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.style.backgroundColor = isError ? '#9f1239' : '#1e1b2e';
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        function saveData() {
+            refreshAllViews();
+            if (typeof cloudSyncFn === 'function') {
+                cloudSyncFn();
+            }
+        }
+
+        function refreshAllViews() {
+            updateStats();
+            updateSpotlightQuote();
+            renderBooks();
+            populateNoteBookDropdown();
+            renderNotes();
+            runCompanionEngine();
+            renderSummarisedReports();
+        }
+
+        // --- SPOTLIGHT QUOTE BANNER (CYCLING & CUSTOM EDITING) ---
+        function getAllSpotlightPool() {
+            const noteQuotes = notes.map(n => {
+                const b = books.find(item => item.id === n.bookId);
+                return {
+                    text: n.content,
+                    source: b ? `${b.title} • ${b.author}` : 'Saved Literary Highlight'
+                };
+            });
+            return [...noteQuotes, ...INSPIRATIONAL_QUOTES];
+        }
+
+        function updateSpotlightQuote() {
+            const textEl = document.getElementById('spotlightQuoteText');
+            const srcEl = document.getElementById('spotlightQuoteSource');
+            if (customSpotlight) {
+                textEl.textContent = `“${customSpotlight.text}”`;
+                srcEl.textContent = `— ${customSpotlight.source}`;
+                return;
+            }
+            const pool = getAllSpotlightPool();
+            const current = pool[spotlightIndex % pool.length];
+            textEl.textContent = `“${current.text}”`;
+            srcEl.textContent = `— ${current.source}`;
+        }
+
+        function cycleSpotlightQuote() {
+            customSpotlight = null;
+            const pool = getAllSpotlightPool();
+            spotlightIndex = (spotlightIndex + 1) % pool.length;
+            updateSpotlightQuote();
+            showToast('Switched literary spotlight quote!');
+        }
+
+        function openCustomQuoteModal() {
+            const textEl = document.getElementById('spotlightQuoteText').textContent.replace(/^“|”$/g, '');
+            const srcEl = document.getElementById('spotlightQuoteSource').textContent.replace(/^—\s*/, '');
+            document.getElementById('customQuoteInput').value = textEl;
+            document.getElementById('customQuoteAuthorInput').value = srcEl;
+            document.getElementById('customQuoteModal').classList.remove('hidden');
+        }
+
+        function closeCustomQuoteModal() {
+            document.getElementById('customQuoteModal').classList.add('hidden');
+        }
+
+        function saveCustomSpotlightQuote(e) {
+            e.preventDefault();
+            const text = document.getElementById('customQuoteInput').value.trim();
+            const source = document.getElementById('customQuoteAuthorInput').value.trim();
+            if (text && source) {
+                customSpotlight = { text, source };
+                saveData();
+                closeCustomQuoteModal();
+                showToast('Spotlight quote updated!');
+            }
+        }
+
+        function updateStats() {
+            const totalBooks = books.length;
+            const totalPagesRead = books.reduce((sum, b) => sum + Number(b.pagesRead), 0);
+            const totalPagesRemaining = books.reduce((sum, b) => sum + Math.max(0, Number(b.totalPages) - Number(b.pagesRead)), 0);
+            const estHours = Math.round((totalPagesRemaining * 1.5) / 60);
+
+            document.getElementById('statTotalBooks').textContent = totalBooks;
+            document.getElementById('statPagesRead').textContent = totalPagesRead.toLocaleString();
+            document.getElementById('statTotalNotes').textContent = notes.length;
+            document.getElementById('statEstHours').textContent = `${estHours}h`;
+        }
+
+        // --- LIBRARY, CATEGORIZATION & FILTRATION ---
+        function handleAddBook(e) {
+            e.preventDefault();
+            const title = document.getElementById('bookTitle').value.trim();
+            const author = document.getElementById('bookAuthor').value.trim();
+            const category = document.getElementById('bookCategory').value;
+            const totalPages = parseInt(document.getElementById('bookTotalPages').value, 10);
+            const pagesRead = Math.min(totalPages, parseInt(document.getElementById('bookPagesRead').value, 10) || 0);
+            const rawKeywords = document.getElementById('bookKeywords').value;
+            const keywords = rawKeywords
+                ? rawKeywords.split(',').map(k => k.trim().toLowerCase()).filter(Boolean)
+                : [category.toLowerCase()];
+
+            books.unshift({
+                id: 'b_' + Date.now(),
+                title,
+                author,
+                category,
+                totalPages,
+                pagesRead,
+                keywords
+            });
+            saveData();
+            e.target.reset();
+            showToast(`Added "${title}" to BookSphere!`);
+        }
+
+        function deleteBook(id) {
+            books = books.filter(b => b.id !== id);
+            notes = notes.filter(n => n.bookId !== id);
+            saveData();
+            showToast('Book and linked quotes removed.');
+        }
+
+        function openProgressModal(bookId) {
+            const book = books.find(b => b.id === bookId);
+            if (!book) return;
+            document.getElementById('modalBookId').value = book.id;
+            document.getElementById('modalBookTitle').textContent = book.title;
+            document.getElementById('modalBookSubtitle').textContent = `Total pages: ${book.totalPages}`;
+            const input = document.getElementById('modalPagesInput');
+            input.max = book.totalPages;
+            input.value = book.pagesRead;
+            document.getElementById('progressModal').classList.remove('hidden');
+        }
+
+        function closeProgressModal() {
+            document.getElementById('progressModal').classList.add('hidden');
+        }
+
+        function saveUpdatedProgress(e) {
+            e.preventDefault();
+            const id = document.getElementById('modalBookId').value;
+            const newPages = parseInt(document.getElementById('modalPagesInput').value, 10);
+            const book = books.find(b => b.id === id);
+            if (book) {
+                book.pagesRead = Math.max(0, Math.min(book.totalPages, newPages));
+                saveData();
+                showToast(`Updated progress for "${book.title}"!`);
+            }
+            closeProgressModal();
+        }
+
+        function renderBooks() {
+            const container = document.getElementById('booksContainer');
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const catFilter = document.getElementById('filterCategory').value;
+            const statusFilter = document.getElementById('filterStatus').value;
+
+            const filtered = books.filter(b => {
+                const matchesSearch = b.title.toLowerCase().includes(search) ||
+                                      b.author.toLowerCase().includes(search) ||
+                                      b.keywords.some(k => k.includes(search));
+                const matchesCat = catFilter === 'All' || b.category === catFilter;
+                const status = b.pagesRead === 0 ? 'Not Started' : (b.pagesRead >= b.totalPages ? 'Completed' : 'In Progress');
+                const matchesStatus = statusFilter === 'All' || status === statusFilter;
+                return matchesSearch && matchesCat && matchesStatus;
+            });
+
+            document.getElementById('filteredCountLabel').textContent = `Showing ${filtered.length} of ${books.length} books`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="md:col-span-2 editorial-card p-10 text-center">
+                        <i class="fa-solid fa-book-open text-4xl text-slate-300 mb-3"></i>
+                        <p class="font-serif-editorial text-lg text-slate-700 font-semibold">No books match your filter</p>
+                        <p class="text-xs text-slate-400 mt-1">Try adjusting your category or status filter.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(book => {
+                const pct = Math.round((book.pagesRead / book.totalPages) * 100);
+                const isDone = pct >= 100;
+                const statusLabel = isDone ? 'Completed' : (book.pagesRead > 0 ? 'In Progress' : 'Not Started');
+                const badgeStyle = isDone ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-purple-50 text-purple-700 border-purple-200';
+
+                return `
+                <div class="editorial-card p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-start gap-2 mb-2">
+                            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${badgeStyle}">
+                                ${book.category}
+                            </span>
+                            <button type="button" onclick="deleteBook('${book.id}')" class="text-slate-400 hover:text-rose-600 p-1 text-xs transition-colors" title="Delete Book">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+
+                        <h3 class="font-serif-editorial text-lg font-bold text-slate-900 leading-snug">${book.title}</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">by ${book.author}</p>
+
+                        <div class="mt-4">
+                            <div class="flex justify-between text-[11px] font-semibold mb-1.5">
+                                <span class="text-slate-600">${statusLabel} • ${book.pagesRead}/${book.totalPages}p</span>
+                                <span class="${isDone ? 'text-emerald-600' : 'text-purple-700'}">${pct}%</span>
+                            </div>
+                            <div class="w-full bg-slate-200/70 rounded-full h-2 overflow-hidden">
+                                <div class="h-2 rounded-full transition-all duration-500 ${isDone ? 'bg-emerald-500' : 'bg-gradient-to-r from-indigo-600 to-purple-600'}" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <div class="flex flex-wrap gap-1">
+                            ${book.keywords.slice(0, 3).map(k => `<span class="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">#${k}</span>`).join('')}
+                        </div>
+                        <button type="button" onclick="openProgressModal('${book.id}')" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white transition-colors shrink-0">
+                            Update
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // --- QUOTES & HIGHLIGHTS GALLERY ---
+        function populateNoteBookDropdown() {
+            const select = document.getElementById('noteBookSelect');
+            const filterSelect = document.getElementById('filterNoteBook');
+            const currentVal = select ? select.value : '';
+            const currentFilterVal = filterSelect ? filterSelect.value : 'All';
+
+            if (books.length === 0) {
+                if (select) select.innerHTML = '<option value="">Add a book first...</option>';
+                if (filterSelect) filterSelect.innerHTML = '<option value="All">All Books</option>';
+                return;
+            }
+            if (select) {
+                select.innerHTML = books.map(b => `<option value="${b.id}" ${b.id === currentVal ? 'selected' : ''}>${b.title}</option>`).join('');
+            }
+            if (filterSelect) {
+                filterSelect.innerHTML = '<option value="All">All Books</option>' +
+                    books.map(b => `<option value="${b.id}" ${b.id === currentFilterVal ? 'selected' : ''}>${b.title}</option>`).join('');
+            }
+        }
+
+        function handleAddNote(e) {
+            e.preventDefault();
+            const bookId = document.getElementById('noteBookSelect').value;
+            if (!bookId) {
+                showToast('Please add a book first!', true);
+                return;
+            }
+            const type = document.getElementById('noteType').value;
+            const page = document.getElementById('notePage').value;
+            const content = document.getElementById('noteContent').value.trim();
+
+            notes.unshift({
+                id: 'n_' + Date.now(),
+                bookId,
+                type,
+                page,
+                content,
+                date: new Date().toLocaleDateString()
+            });
+            customSpotlight = null;
+            spotlightIndex = 0;
+            saveData();
+            e.target.reset();
+            showToast('Quote card added to your gallery!');
+        }
+
+        function deleteNote(id) {
+            notes = notes.filter(n => n.id !== id);
+            saveData();
+            showToast('Quote card removed.');
+        }
+
+        function copyQuoteText(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('Quote copied to clipboard!');
+        }
+
+        function renderNotes() {
+            const container = document.getElementById('notesContainer');
+            const bookFilter = document.getElementById('filterNoteBook')?.value || 'All';
+            const typeFilter = document.getElementById('filterNoteType')?.value || 'All';
+
+            const filteredNotes = notes.filter(n => {
+                const matchBook = bookFilter === 'All' || n.bookId === bookFilter;
+                const matchType = typeFilter === 'All' || n.type === typeFilter;
+                return matchBook && matchType;
+            });
+
+            if (filteredNotes.length === 0) {
+                container.innerHTML = `
+                    <div class="md:col-span-2 editorial-card p-10 text-center">
+                        <i class="fa-solid fa-quote-left text-4xl text-slate-300 mb-3"></i>
+                        <p class="font-serif-editorial text-lg text-slate-700 font-semibold">No quote cards found</p>
+                        <p class="text-xs text-slate-400 mt-1">Capture memorable lines & insights from your books.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = filteredNotes.map(note => {
+                const book = books.find(b => b.id === note.bookId) || { title: 'Unknown Book', author: '' };
+                const safeQuote = note.content.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+                if (note.type === 'Key Takeaway') {
+                    return `
+                    <div class="obsidian-glass-card p-6 flex flex-col justify-between shadow-lg relative overflow-hidden">
+                        <div class="absolute -bottom-8 -right-8 w-28 h-28 rounded-full bg-purple-500/20 blur-xl pointer-events-none"></div>
+                        <div>
+                            <div class="flex justify-between items-center mb-3">
+                                <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300 bg-white/10 px-2.5 py-1 rounded-full">
+                                    Key Takeaway
+                                </span>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" onclick="copyQuoteText('${safeQuote}')" class="text-slate-400 hover:text-white text-xs" title="Copy Quote">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                    <button type="button" onclick="deleteNote('${note.id}')" class="text-slate-400 hover:text-rose-400 text-xs" title="Delete">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-quote-left text-2xl text-purple-400/60 mb-2 block"></i>
+                            <blockquote class="font-serif-editorial italic text-base sm:text-lg text-white leading-relaxed">
+                                “${note.content}”
+                            </blockquote>
+                        </div>
+                        <div class="mt-5 pt-3 border-t border-white/10 flex justify-between items-center text-[11px] text-slate-300">
+                            <span class="font-semibold truncate max-w-[70%]">— ${book.title}</span>
+                            <span>${note.page ? `p. ${note.page}` : note.date}</span>
+                        </div>
+                    </div>`;
+                } else if (note.type === 'Personal Note') {
+                    return `
+                    <div class="rounded-3xl p-6 flex flex-col justify-between bg-gradient-to-br from-indigo-50 via-purple-50 to-rose-50 border border-purple-200/70 shadow-sm">
+                        <div>
+                            <div class="flex justify-between items-center mb-3">
+                                <span class="text-[10px] font-bold uppercase tracking-widest text-purple-700 bg-white/80 px-2.5 py-1 rounded-full">
+                                    Personal Reflection
+                                </span>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" onclick="copyQuoteText('${safeQuote}')" class="text-slate-500 hover:text-purple-700 text-xs" title="Copy Quote">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                    <button type="button" onclick="deleteNote('${note.id}')" class="text-slate-400 hover:text-rose-600 text-xs" title="Delete">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-quote-left text-2xl text-purple-400 mb-2 block"></i>
+                            <blockquote class="font-serif-editorial italic text-base sm:text-lg text-slate-800 leading-relaxed">
+                                “${note.content}”
+                            </blockquote>
+                        </div>
+                        <div class="mt-5 pt-3 border-t border-purple-200/50 flex justify-between items-center text-[11px] text-slate-600">
+                            <span class="font-semibold truncate max-w-[70%]">— ${book.title}</span>
+                            <span>${note.page ? `p. ${note.page}` : note.date}</span>
+                        </div>
+                    </div>`;
+                } else {
+                    return `
+                    <div class="parchment-card p-6 flex flex-col justify-between shadow-sm">
+                        <div>
+                            <div class="flex justify-between items-center mb-3">
+                                <span class="text-[10px] font-bold uppercase tracking-widest text-amber-800 bg-amber-900/10 px-2.5 py-1 rounded-full">
+                                    Book Highlight
+                                </span>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" onclick="copyQuoteText('${safeQuote}')" class="text-slate-500 hover:text-amber-900 text-xs" title="Copy Quote">
+                                        <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                    <button type="button" onclick="deleteNote('${note.id}')" class="text-slate-400 hover:text-rose-600 text-xs" title="Delete">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-quote-left text-2xl text-amber-700/40 mb-2 block"></i>
+                            <blockquote class="font-serif-editorial italic text-base sm:text-lg text-slate-900 leading-relaxed">
+                                “${note.content}”
+                            </blockquote>
+                        </div>
+                        <div class="mt-5 pt-3 border-t border-amber-200/70 flex justify-between items-center text-[11px] text-slate-600">
+                            <span class="font-semibold truncate max-w-[70%]">— ${book.title}</span>
+                            <span>${note.page ? `p. ${note.page}` : note.date}</span>
+                        </div>
+                    </div>`;
+                }
+            }).join('');
+        }
+
+        // --- FEATURE EXTRACTION & AI COMPANION ENGINE ---
+        function runCompanionEngine() {
+            const keywordCounts = {};
+            const stopWords = new Set(['the', 'and', 'to', 'of', 'a', 'in', 'is', 'that', 'for', 'on', 'with', 'as', 'are', 'your', 'you', 'level', 'fall', 'rise']);
+
+            books.forEach(b => {
+                b.keywords.forEach(k => keywordCounts[k] = (keywordCounts[k] || 0) + 2);
+                keywordCounts[b.category.toLowerCase()] = (keywordCounts[b.category.toLowerCase()] || 0) + 1;
+            });
+
+            notes.forEach(n => {
+                const words = n.content.toLowerCase().replace(/[^a-z\s]/g, '').split(/\s+/);
+                words.forEach(w => {
+                    if (w.length > 4 && !stopWords.has(w)) {
+                        keywordCounts[w] = (keywordCounts[w] || 0) + 1;
+                    }
+                });
+            });
+
+            const sortedKeywords = Object.entries(keywordCounts).sort((a, b) => b[1] - a[1]).slice(0, 12);
+            const cloudEl = document.getElementById('extractedKeywordsCloud');
+            cloudEl.innerHTML = sortedKeywords.length
+                ? sortedKeywords.map(([word, count]) => `
+                    <span class="px-3 py-1 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 shadow-sm">
+                        #${word} <span class="text-purple-600 ml-1">(${count})</span>
+                    </span>`).join('')
+                : '<p class="text-xs text-slate-400">Add books or quotes to extract keywords.</p>';
+
+            const pagesPerDay = parseInt(document.getElementById('readingSpeedSelect').value, 10) || 35;
+            const activeBooks = books.filter(b => b.pagesRead < b.totalPages);
+            const planEl = document.getElementById('readingPlanContainer');
+
+            planEl.innerHTML = activeBooks.length
+                ? activeBooks.map(b => {
+                    const remaining = b.totalPages - b.pagesRead;
+                    const daysNeeded = Math.ceil(remaining / pagesPerDay);
+                    return `
+                    <div class="p-3.5 rounded-2xl bg-white border border-slate-200/80 flex items-center justify-between">
+                        <div>
+                            <p class="font-serif-editorial text-sm font-bold text-slate-900">${b.title}</p>
+                            <p class="text-[11px] text-slate-500">${remaining} pages left • ~${Math.round(remaining * 1.5)} mins</p>
+                        </div>
+                        <span class="text-xs font-bold px-3 py-1 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            ${daysNeeded} ${daysNeeded === 1 ? 'day' : 'days'}
+                        </span>
+                    </div>`;
+                }).join('')
+                : '<p class="text-xs text-emerald-700 font-semibold bg-emerald-50 p-3 rounded-xl">All books completed! Explore new recommendations.</p>';
+
+            const userKeywords = new Set(sortedKeywords.map(([k]) => k));
+            const existingTitles = new Set(books.map(b => b.title.toLowerCase()));
+
+            const scoredRecs = RECOMMENDATION_CATALOG
+                .filter(rec => !existingTitles.has(rec.title.toLowerCase()))
+                .map(rec => {
+                    let score = 0;
+                    rec.keywords.forEach(k => { if (userKeywords.has(k)) score += 3; });
+                    if (userKeywords.has(rec.category.toLowerCase())) score += 2;
+                    return { ...rec, score };
+                })
+                .sort((a, b) => b.score - a.score)
+                .slice(0, 4);
+
+            const recEl = document.getElementById('recommendationsContainer');
+            recEl.innerHTML = scoredRecs.map(rec => `
+                <div class="p-4 rounded-2xl bg-gradient-to-r from-white to-purple-50/40 border border-slate-200/80 flex items-start justify-between gap-3">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-purple-700 bg-purple-100/70 px-2.5 py-0.5 rounded-full">
+                            ${rec.category}
+                        </span>
+                        <h4 class="font-serif-editorial text-base font-bold text-slate-900 mt-1.5">${rec.title}</h4>
+                        <p class="text-xs text-slate-500">by ${rec.author}</p>
+                        <p class="text-xs text-slate-600 mt-1.5"><i class="fa-solid fa-sparkles text-amber-500 mr-1"></i> ${rec.reason}</p>
+                    </div>
+                    <button type="button" onclick="quickAddRecommended('${rec.title.replace(/'/g, "\\'")}', '${rec.author.replace(/'/g, "\\'")}', '${rec.category}', '${rec.keywords.join(',')}')" class="shrink-0 text-xs font-semibold px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white transition-colors">
+                        + Add
+                    </button>
+                </div>`).join('');
+        }
+
+        function quickAddRecommended(title, author, category, keywordsStr) {
+            books.unshift({
+                id: 'b_' + Date.now(),
+                title,
+                author,
+                category,
+                totalPages: 280,
+                pagesRead: 0,
+                keywords: keywordsStr.split(',')
+            });
+            saveData();
+            showToast(`Added "${title}" to your shelf!`);
+        }
+
+        // --- SUMMARISED OUTPUTS & REPORTS ---
+        function renderSummarisedReports() {
+            const totalBooks = books.length;
+            const completedBooks = books.filter(b => b.pagesRead >= b.totalPages).length;
+            const inProgressBooks = books.filter(b => b.pagesRead > 0 && b.pagesRead < b.totalPages).length;
+            const totalPages = books.reduce((s, b) => s + Number(b.totalPages), 0);
+            const pagesRead = books.reduce((s, b) => s + Number(b.pagesRead), 0);
+            const overallPct = totalPages > 0 ? Math.round((pagesRead / totalPages) * 100) : 0;
+
+            document.getElementById('executiveSummaryMetrics').innerHTML = `
+                <div class="p-3.5 rounded-2xl bg-white border border-slate-200/80">
+                    <p class="text-[11px] text-slate-500 font-semibold">Completion Rate</p>
+                    <p class="font-serif-editorial text-2xl font-bold text-purple-700 mt-0.5">${overallPct}%</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white border border-slate-200/80">
+                    <p class="text-[11px] text-slate-500 font-semibold">Books Finished</p>
+                    <p class="font-serif-editorial text-2xl font-bold text-emerald-600 mt-0.5">${completedBooks} / ${totalBooks}</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white border border-slate-200/80">
+                    <p class="text-[11px] text-slate-500 font-semibold">Active Reads</p>
+                    <p class="font-serif-editorial text-2xl font-bold text-amber-600 mt-0.5">${inProgressBooks}</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white border border-slate-200/80">
+                    <p class="text-[11px] text-slate-500 font-semibold">Quote Cards</p>
+                    <p class="font-serif-editorial text-2xl font-bold text-indigo-600 mt-0.5">${notes.length}</p>
+                </div>
+            `;
+
+            const catMap = {};
+            books.forEach(b => {
+                if (!catMap[b.category]) catMap[b.category] = { count: 0, read: 0, total: 0 };
+                catMap[b.category].count += 1;
+                catMap[b.category].read += Number(b.pagesRead);
+                catMap[b.category].total += Number(b.totalPages);
+            });
+
+            const catContainer = document.getElementById('categoryBreakdownContainer');
+            const categories = Object.entries(catMap);
+            catContainer.innerHTML = categories.length
+                ? categories.map(([cat, stats]) => {
+                    const catPct = stats.total > 0 ? Math.round((stats.read / stats.total) * 100) : 0;
+                    return `
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold mb-1">
+                            <span class="text-slate-800">${cat} (${stats.count} ${stats.count === 1 ? 'book' : 'books'})</span>
+                            <span class="text-slate-500">${stats.read} / ${stats.total} pages (${catPct}%)</span>
+                        </div>
+                        <div class="w-full bg-slate-200/70 rounded-full h-2">
+                            <div class="bg-gradient-to-r from-indigo-600 to-purple-600 h-2 rounded-full" style="width: ${catPct}%"></div>
+                        </div>
+                    </div>`;
+                }).join('')
+                : '<p class="text-xs text-slate-400">No category data available yet.</p>';
+
+            const topCat = categories.sort((a, b) => b[1].count - a[1].count)[0]?.[0] || 'N/A';
+            const reportLines = [
+                `DATE GENERATED : ${new Date().toLocaleString()}`,
+                `LIBRARY SUMMARY: ${totalBooks} Books (${completedBooks} Completed, ${inProgressBooks} In Progress)`,
+                `PAGE PROGRESS  : ${pagesRead.toLocaleString()} of ${totalPages.toLocaleString()} pages read (${overallPct}%)`,
+                `TOP CATEGORY   : ${topCat}`,
+                `QUOTES SAVED   : ${notes.length} literary highlights & reflections`,
+                `------------------------------------------------------------`,
+                ...books.map((b, i) => `${i + 1}. ${b.title} [${b.category}] - ${Math.round((b.pagesRead / b.totalPages) * 100)}% complete`)
+            ];
+            document.getElementById('textualReportOutput').textContent = reportLines.join('\n');
+        }
+
+        // --- PERSISTENT FILE UPLOAD & EXPORT (JSON / CSV / TXT) ---
+        function exportJSON() {
+            const payload = {
+                app: 'BookSphere – AI-Driven Reading Companion',
+                exportedAt: new Date().toISOString(),
+                books,
+                notes,
+                customSpotlight
+            };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
+            const link = document.createElement('a');
+            link.setAttribute('href', dataStr);
+            link.setAttribute('download', 'booksphere_data.json');
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            showToast('Exported booksphere_data.json!');
+        }
+
+        function exportSummaryTXT() {
+            const reportText = document.getElementById('textualReportOutput').textContent;
+            const dataStr = "data:text/plain;charset=utf-8," + encodeURIComponent("BOOKSPHERE - EXECUTIVE READING REPORT\n============================================================\n" + reportText);
+            const link = document.createElement('a');
+            link.setAttribute('href', dataStr);
+            link.setAttribute('download', 'booksphere_summary_report.txt');
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            showToast('Downloaded booksphere_summary_report.txt!');
+        }
+
+        function importFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const content = e.target.result;
+                try {
+                    if (file.name.endsWith('.json')) {
+                        const parsed = JSON.parse(content);
+                        if (Array.isArray(parsed.books)) {
+                            books = parsed.books;
+                            notes = Array.isArray(parsed.notes) ? parsed.notes : notes;
+                            if (parsed.customSpotlight) customSpotlight = parsed.customSpotlight;
+                            saveData();
+                            showToast('BookSphere JSON data restored & synced!');
+                        } else {
+                            showToast('Invalid BookSphere JSON format.', true);
+                        }
+                    } else {
+                        const lines = content.split(/\r?\n/).filter(l => l.trim() !== '');
+                        let added = 0;
+                        lines.forEach((line, idx) => {
+                            const parts = line.split(',').map(p => p.trim());
+                            if (idx === 0 && parts[0].toLowerCase() === 'title') return;
+                            if (parts.length >= 2) {
+                                const total = parseInt(parts[3], 10) || 250;
+                                const read = Math.min(total, parseInt(parts[4], 10) || 0);
+                                books.unshift({
+                                    id: 'b_' + Date.now() + '_' + idx,
+                                    title: parts[0],
+                                    author: parts[1],
+                                    category: parts[2] || 'Philosophy & Quotes',
+                                    totalPages: total,
+                                    pagesRead: read,
+                                    keywords: [(parts[2] || 'general').toLowerCase()]
+                                });
+                                added++;
+                            }
+                        });
+                        if (added > 0) {
+                            saveData();
+                            showToast(`Imported ${added} books from ${file.name}!`);
+                        } else {
+                            showToast('No valid book records found in file.', true);
+                        }
+                    }
+                } catch (err) {
+                    showToast('Error reading uploaded file.', true);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // Initial render immediately on load
+        document.addEventListener('DOMContentLoaded', () => {
+            refreshAllViews();
+        });
+    </script>
+
+    <!-- Non-blocking Cloud Firestore Persistence Module -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        async function initCloudPersistence() {
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'booksphere-app';
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    const auth = getAuth(app);
+                    const db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    onAuthStateChanged(auth, (user) => {
+                        if (user) {
+                            document.getElementById('sessionUserId').textContent = user.uid;
+                            document.getElementById('storageModeLabel').textContent = 'Cloud Firestore DB';
+
+                            const userDocRef = doc(db, 'artifacts', appId, 'users', user.uid, 'booksphere_state', 'main');
+
+                            cloudSyncFn = async () => {
+                                try {
+                                    const badge = document.getElementById('syncBadge');
+                                    badge.innerHTML = '<i class="fa-solid fa-rotate fa-spin text-[10px]"></i> Saving';
+                                    await setDoc(userDocRef, { books, notes, customSpotlight, updatedAt: new Date().toISOString() });
+                                    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Synced';
+                                } catch (e) {
+                                    console.error('Cloud save failed:', e);
+                                }
+                            };
+
+                            onSnapshot(userDocRef, (snap) => {
+                                if (snap.exists()) {
+                                    const data = snap.data();
+                                    if (Array.isArray(data.books)) books = data.books;
+                                    if (Array.isArray(data.notes)) notes = data.notes;
+                                    if (data.customSpotlight !== undefined) customSpotlight = data.customSpotlight;
+                                    refreshAllViews();
+                                } else {
+                                    cloudSyncFn();
+                                }
+                            }, (err) => console.error('Cloud snapshot error:', err));
+                        }
+                    });
+                } else {
+                    document.getElementById('sessionUserId').textContent = 'local-session';
+                    document.getElementById('storageModeLabel').textContent = 'Session + JSON File';
+                }
+            } catch (err) {
+                console.error('Cloud persistence fallback:', err);
+                document.getElementById('sessionUserId').textContent = 'local-session';
+                document.getElementById('storageModeLabel').textContent = 'Session + JSON File';
+            }
+        }
+
+        initCloudPersistence();
+    </script>
+</body>
+</html>
